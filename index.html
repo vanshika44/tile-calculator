@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tile calculator</title>
+<meta name="theme-color" content="#0B2A5B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tile Calc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#EEF2F9; --surface:#FFFFFF; --ink:#0B1F44; --muted:#4E5F80; --line:#D3DBEA;
+  --field:#F5F7FC; --primary:#0B2A5B; --primary-ink:#FFFFFF;
+  --gold:#C9A227; --gold-ink:#0B1F44; --focus:#0B2A5B;
+  --band:#0B2A5B; --band-ink:#FFFFFF; --band-muted:#C4D0EA;
+  --grout:#9DAECF; --tile:#FFFFFF; --tile-cut:#D4AF37; --outline:#0B2A5B;
+  --font-body:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-head:"Bricolage Grotesque","DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  box-sizing:border-box;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#071126; --surface:#0E1E40; --ink:#EEF2FB; --muted:#9DB0D3; --line:#22345F;
+    --field:#0A1733; --primary:#E6ECF9; --primary-ink:#0B1F44;
+    --gold:#E2BC4C; --gold-ink:#0B1F44; --focus:#E2BC4C;
+    --band:#0B2A5B; --band-ink:#FFFFFF; --band-muted:#C4D0EA;
+    --grout:#050C1C; --tile:#CFDAF2; --tile-cut:#D8B03A; --outline:#EEF2FB;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#071126; --surface:#0E1E40; --ink:#EEF2FB; --muted:#9DB0D3; --line:#22345F;
+  --field:#0A1733; --primary:#E6ECF9; --primary-ink:#0B1F44;
+  --gold:#E2BC4C; --gold-ink:#0B1F44; --focus:#E2BC4C;
+  --band:#0B2A5B; --band-ink:#FFFFFF; --band-muted:#C4D0EA;
+  --grout:#050C1C; --tile:#CFDAF2; --tile-cut:#D8B03A; --outline:#EEF2FB;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5}
+.band{padding-top:env(safe-area-inset-top,0px);background:var(--band);color:var(--band-ink);border-bottom:5px solid var(--gold)}
+.band-in{max-width:1140px;margin:0 auto;padding:30px 18px 26px}
+h1{font-family:var(--font-head);font-weight:700;font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 8px;letter-spacing:-0.02em;color:var(--band-ink)}
+.band p{margin:0;color:var(--band-muted);max-width:58ch}
+.wrap{max-width:1140px;margin:0 auto;padding:22px 18px 56px}
+h2{font-family:var(--font-head);font-weight:500;font-size:20px;margin:0 0 14px;letter-spacing:-0.01em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media (min-width:920px){
+  .grid{grid-template-columns:minmax(0,0.95fr) minmax(0,1.05fr);gap:22px;align-items:start}
+  .col-results{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}
+}
+.col-inputs,.col-results{display:flex;flex-direction:column;gap:18px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;font-size:14px;color:var(--muted);font-weight:500}
+input[type=text],select{
+  display:block;width:100%;margin-top:5px;min-height:42px;padding:8px 11px;border:1px solid var(--line);
+  border-radius:9px;background:var(--field);color:var(--ink);font:inherit;font-size:16px
+}
+input[type=text]:disabled{opacity:.5}
+input[type=text]:focus-visible,select:focus-visible,button:focus-visible,input[type=checkbox]:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--focus);outline-offset:2px
+}
+.row{display:grid;gap:12px}
+.r2{grid-template-columns:1fr 1fr}
+.r3{grid-template-columns:1fr 1fr 1fr}
+.r3-tile{grid-template-columns:1fr 1fr 96px}
+.mt{margin-top:12px}
+.room{border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:12px;background:var(--field)}
+.room-head{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.room-head .name{margin:0;font-weight:500;background:var(--surface)}
+.room .dims{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.room .dims input{background:var(--surface)}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--muted);cursor:pointer}
+.chk.first{margin-top:0}
+.chk input{width:18px;height:18px;margin:0;accent-color:var(--primary);flex:none}
+.btn{min-height:40px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink);font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.btn:hover{border-color:var(--gold)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn.small{min-height:36px;padding:5px 11px;font-size:14px;flex:none}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--gold-ink);font-weight:700}
+.btn.gold:hover{filter:brightness(1.06)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{min-height:36px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--field);
+  color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.chip:hover{border-color:var(--gold)}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--gold);color:var(--primary-ink);box-shadow:inset 0 -3px 0 var(--gold)}
+.hint{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.hero-num{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.hero-num .n{font-family:var(--font-head);font-weight:700;font-size:clamp(46px,9vw,64px);line-height:1;letter-spacing:-0.03em}
+.hero-num .u{font-family:var(--font-head);font-size:24px;font-weight:500;color:var(--muted)}
+.rule{width:60px;height:4px;border-radius:2px;background:var(--gold);margin:12px 0 10px}
+.hero-sub{margin:0 0 14px;color:var(--muted)}
+.figs{margin:0;display:grid}
+.figs div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line)}
+.figs dt{color:var(--muted);font-size:15px}
+.figs dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.figs .total dd{font-size:18px;box-shadow:inset 0 -3px 0 var(--gold)}
+.figs .warn dd{color:var(--ink);font-weight:500}
+.fine{margin:12px 0 0;font-size:13px;color:var(--muted)}
+.empty{color:var(--muted);margin:0;padding:8px 0}
+.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.actions .msg{font-size:14px;color:var(--muted)}
+#copyFallback{display:block;width:100%;margin-top:12px;min-height:170px;padding:10px;border:1px solid var(--line);border-radius:9px;
+  background:var(--field);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.45}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tab{min-height:34px;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--primary);color:var(--primary-ink);border-color:var(--gold);box-shadow:inset 0 -3px 0 var(--gold)}
+.draw svg{display:block;width:100%;height:auto;max-height:420px}
+.draw .grout{fill:var(--grout)}
+.draw .tf{fill:var(--tile)}
+.draw .tc{fill:var(--tile-cut)}
+.draw .outline{fill:none;stroke:var(--outline);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.draw text{fill:var(--muted);font-family:var(--font-body)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0 0;font-size:14px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line)}
+.legend .f{background:var(--tile)}
+.legend .c{background:var(--tile-cut)}
+[hidden]{display:none!important}
+@media (max-width:480px){
+  .band-in{padding:24px 12px 20px}
+  .wrap{padding:18px 12px 40px}
+  .card{padding:14px}
+  .r3,.r3-tile{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="band-in">
+    <h1>Tile calculator</h1>
+    <p>Enter your room size and tile size to get the tiles, boxes, skirting, grout and adhesive you need, with a layout drawing.</p>
+  </div>
+</header>
+<div class="wrap">
+  <div class="grid">
+    <div class="col-inputs">
+      <section class="card" aria-labelledby="h-area">
+        <h2 id="h-area">Area to tile</h2>
+        <label for="roomUnit">Measure rooms in
+          <select id="roomUnit">
+            <option value="ft" selected>Feet</option>
+            <option value="m">Metres</option>
+            <option value="in">Inches</option>
+            <option value="cm">Centimetres</option>
+          </select>
+        </label>
+        <div id="rooms" class="mt"></div>
+        <button type="button" class="btn" id="addRoom">Add another area</button>
+        <p class="hint">Tiling walls? Add each wall as an area, deduct windows and doors, and switch skirting off.</p>
+      </section>
+
+      <section class="card" aria-labelledby="h-tile">
+        <h2 id="h-tile">Tile</h2>
+        <div class="chips" id="chips" role="group" aria-label="Common tile sizes"></div>
+        <div class="row r3-tile">
+          <label>Width<input type="text" inputmode="decimal" id="tw" value="600"></label>
+          <label>Length<input type="text" inputmode="decimal" id="tl" value="600"></label>
+          <label>Unit
+            <select id="tileUnit">
+              <option value="mm" selected>mm</option>
+              <option value="cm">cm</option>
+              <option value="in">inch</option>
+              <option value="ft">ft</option>
+            </select>
+          </label>
+        </div>
+        <div class="row r3 mt">
+          <label>Grout gap (mm)<input type="text" inputmode="decimal" id="gap" value="3"></label>
+          <label>Thickness (mm)<input type="text" inputmode="decimal" id="thick" value="9"></label>
+          <label>Tiles per box<input type="text" inputmode="numeric" id="perBox" value="4"></label>
+        </div>
+        <p class="hint">Tiles per box varies by brand. Check the label on the box.</p>
+      </section>
+
+      <section class="card" aria-labelledby="h-skirt">
+        <h2 id="h-skirt">Skirting</h2>
+        <label class="chk first"><input type="checkbox" id="skOn" checked> Include skirting around the room edges</label>
+        <div id="skFields">
+          <div class="row r3 mt">
+            <label>Height (mm)<input type="text" inputmode="decimal" id="skH" value="100"></label>
+            <label>Door openings<input type="text" inputmode="numeric" id="skDoors" value="1"></label>
+            <label>Door width (mm)<input type="text" inputmode="decimal" id="skDW" value="900"></label>
+          </div>
+          <label class="chk"><input type="checkbox" id="skTile" checked> Cut skirting from the floor tiles</label>
+          <div class="row r2 mt">
+            <label>Piece length (mm)<input type="text" inputmode="decimal" id="skLen" value="600"></label>
+            <label>Price per piece (₹)<input type="text" inputmode="decimal" id="skPrice" placeholder="Optional"></label>
+          </div>
+          <p class="hint" id="skHint"></p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-lay">
+        <h2 id="h-lay">Layout and wastage</h2>
+        <div class="row r2">
+          <label>Pattern
+            <select id="pattern">
+              <option value="straight" selected>Straight grid</option>
+              <option value="brick">Brick (half offset)</option>
+              <option value="diagonal">Diagonal (45°)</option>
+            </select>
+          </label>
+          <label>Wastage (%)<input type="text" inputmode="decimal" id="waste" value="10"></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="turn"> Turn tiles 90° (swap width and length in the drawing)</label>
+        <p class="hint">Cuts, breakage and spares. Use about 10% for straight, 12% for brick, 15% for diagonal.</p>
+      </section>
+
+      <section class="card" aria-labelledby="h-price">
+        <h2 id="h-price">Price</h2>
+        <div class="row r2">
+          <label>Tile price (₹)<input type="text" inputmode="decimal" id="price" placeholder="Optional"></label>
+          <label>Priced per
+            <select id="basis">
+              <option value="sqft" selected>Sq ft</option>
+              <option value="sqm">Sq m</option>
+              <option value="tile">Tile</option>
+              <option value="box">Box</option>
+            </select>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <aside class="col-results" aria-label="Results">
+      <section class="card">
+        <div id="summary" aria-live="polite"></div>
+        <div class="actions">
+          <button type="button" class="btn gold" id="copyBtn" disabled>Copy summary</button>
+          <span class="msg" id="copyMsg" role="status"></span>
+        </div>
+        <textarea id="copyFallback" readonly hidden aria-label="Summary text to copy"></textarea>
+      </section>
+      <section class="card">
+        <h2>Layout</h2>
+        <div class="tabs" id="tabs" role="tablist" aria-label="Choose an area to preview"></div>
+        <div class="draw" id="drawing"></div>
+        <div class="legend" id="legend" hidden>
+          <span><i class="f"></i>Full tile</span>
+          <span><i class="c"></i>Cut tile</span>
+        </div>
+        <p class="hint" id="drawNote"></p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var F = { ft:304.8, m:1000, "in":25.4, cm:10, mm:1 };
+  var SQFT = 10.7639;
+  var KERF = 3;
+
+  var rooms = [{ name:"Living room", l:"15", w:"12", ded:false }];
+  var active = 0;
+  var lastSummary = "";
+
+  var PRESETS = [
+    { label:"300 × 300 mm", w:300, l:300, u:"mm", box:11 },
+    { label:"300 × 600 mm", w:300, l:600, u:"mm", box:8 },
+    { label:"600 × 600 mm", w:600, l:600, u:"mm", box:4 },
+    { label:"600 × 1200 mm", w:600, l:1200, u:"mm", box:2 },
+    { label:"800 × 800 mm", w:800, l:800, u:"mm", box:3 },
+    { label:"1 × 1 ft", w:12, l:12, u:"in", box:10 },
+    { label:"2 × 2 ft", w:24, l:24, u:"in", box:4 }
+  ];
+  var RECOMMENDED = { straight:10, brick:12, diagonal:15 };
+  var PATTERN_NAMES = { straight:"straight grid", brick:"brick offset", diagonal:"diagonal" };
+
+  function num(v){
+    var n = parseFloat(String(v).replace(",", "."));
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  function fmt(n, d){
+    d = d || 0;
+    return n.toLocaleString("en-IN", { maximumFractionDigits:d, minimumFractionDigits:d });
+  }
+  function pct(n){ return fmt(n, 1).replace(/\.0$/, ""); }
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+  function trimNum(n){ return String(Math.round(n*100)/100); }
+  function r1(n){ return Math.round(n*10)/10; }
+
+  /* ---------- rooms ---------- */
+  var roomsEl = $("#rooms");
+  function renderRooms(){
+    roomsEl.innerHTML = "";
+    rooms.forEach(function(r){
+      var d = document.createElement("div");
+      d.className = "room";
+      d.innerHTML =
+        '<div class="room-head">' +
+          '<input type="text" class="name" aria-label="Area name" value="' + esc(r.name) + '">' +
+          '<button type="button" class="btn small rm"' + (rooms.length === 1 ? " disabled" : "") + '>Remove</button>' +
+        '</div>' +
+        '<div class="dims">' +
+          '<label>Length (<span class="ulbl"></span>)<input type="text" inputmode="decimal" class="l" value="' + esc(r.l) + '"></label>' +
+          '<label>Width (<span class="ulbl"></span>)<input type="text" inputmode="decimal" class="w" value="' + esc(r.w) + '"></label>' +
+        '</div>' +
+        '<label class="chk"><input type="checkbox" class="ded"' + (r.ded ? " checked" : "") + '> Deduct this area (window, door, bath)</label>';
+      roomsEl.appendChild(d);
+    });
+    var ru = $("#roomUnit").value;
+    document.querySelectorAll(".ulbl").forEach(function(e){ e.textContent = ru; });
+  }
+
+  roomsEl.addEventListener("click", function(e){
+    var btn = e.target.closest(".rm");
+    if(!btn || rooms.length < 2) return;
+    var i = Array.prototype.indexOf.call(roomsEl.children, btn.closest(".room"));
+    rooms.splice(i, 1);
+    if(active >= rooms.length) active = 0;
+    renderRooms();
+    update();
+  });
+  $("#addRoom").addEventListener("click", function(){
+    rooms.push({ name:"Area " + (rooms.length + 1), l:"", w:"", ded:false });
+    renderRooms();
+    var last = roomsEl.lastElementChild.querySelector(".l");
+    if(last) last.focus();
+    update();
+  });
+
+  /* ---------- presets ---------- */
+  var chipsEl = $("#chips");
+  PRESETS.forEach(function(p, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = p.label;
+    b.dataset.i = i;
+    b.setAttribute("aria-pressed", "false");
+    chipsEl.appendChild(b);
+  });
+  chipsEl.addEventListener("click", function(e){
+    var b = e.target.closest(".chip");
+    if(!b) return;
+    var p = PRESETS[+b.dataset.i];
+    $("#tw").value = p.w;
+    $("#tl").value = p.l;
+    $("#tileUnit").value = p.u;
+    $("#perBox").value = p.box;
+    update();
+  });
+  function syncChips(){
+    var u = $("#tileUnit").value, w = num($("#tw").value), l = num($("#tl").value);
+    chipsEl.querySelectorAll(".chip").forEach(function(c){
+      var p = PRESETS[+c.dataset.i];
+      var on = p.u === u && ((p.w === w && p.l === l) || (p.w === l && p.l === w));
+      c.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  /* ---------- events ---------- */
+  function onChange(e){
+    var t = e.target;
+    var room = t.closest && t.closest(".room");
+    if(room){
+      var i = Array.prototype.indexOf.call(roomsEl.children, room);
+      var r = rooms[i];
+      if(r){
+        if(t.classList.contains("name")) r.name = t.value;
+        if(t.classList.contains("l")) r.l = t.value;
+        if(t.classList.contains("w")) r.w = t.value;
+        if(t.classList.contains("ded")) r.ded = t.checked;
+      }
+    }
+    if(t.id === "waste") t.dataset.touched = "1";
+    if(t.id === "pattern" && !$("#waste").dataset.touched){
+      $("#waste").value = RECOMMENDED[t.value];
+    }
+    if(t.id === "roomUnit"){
+      document.querySelectorAll(".ulbl").forEach(function(el){ el.textContent = t.value; });
+    }
+    update();
+  }
+  document.addEventListener("input", onChange);
+  document.addEventListener("change", onChange);
+
+  $("#tabs").addEventListener("click", function(e){
+    var b = e.target.closest(".tab");
+    if(!b) return;
+    active = +b.dataset.i;
+    update();
+  });
+
+  /* ---------- copy to clipboard ---------- */
+  var msgTimer = null;
+  function showMsg(text){
+    $("#copyMsg").textContent = text;
+    clearTimeout(msgTimer);
+    if(text) msgTimer = setTimeout(function(){ $("#copyMsg").textContent = ""; }, 3500);
+  }
+  function legacyCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch(err) { ok = false; }
+    document.body.removeChild(ta);
+    if(!ok) throw new Error("copy failed");
+  }
+  function copyDone(){
+    $("#copyFallback").hidden = true;
+    showMsg("Summary copied to clipboard.");
+  }
+  function copyFailed(){
+    var box = $("#copyFallback");
+    box.value = lastSummary;
+    box.hidden = false;
+    box.focus();
+    box.select();
+    showMsg("Automatic copy was blocked. Select the text below and copy it.");
+  }
+  $("#copyBtn").addEventListener("click", function(){
+    if(!lastSummary) return;
+    var text = lastSummary;
+    function fallback(){ try { legacyCopy(text); copyDone(); } catch(err) { copyFailed(); } }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(copyDone, fallback);
+    } else {
+      fallback();
+    }
+  });
+
+  /* ---------- drawing ---------- */
+  function buildLayout(L, W, a, b, g, pattern){
+    var px = a + g, py = b + g, tiles = [], full = 0, cut = 0;
+    var r, c, x, y, x1, y1, isFull;
+    if(pattern === "diagonal"){
+      var D = Math.hypot(L, W), cx = L/2, cy = W/2, ox = cx - D/2, oy = cy - D/2;
+      if((D/px + 2) * (D/py + 2) > 5000){ return { capped:true }; }
+      var k = Math.SQRT1_2;
+      for(y = oy; y < oy + D; y += py){
+        for(x = ox; x < ox + D; x += px){
+          var pts = [[x,y],[x+a,y],[x+a,y+b],[x,y+b]].map(function(p){
+            var dx = p[0]-cx, dy = p[1]-cy;
+            return [cx + dx*k - dy*k, cy + dx*k + dy*k];
+          });
+          var xs = pts.map(function(p){return p[0];}), ys = pts.map(function(p){return p[1];});
+          var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+          var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+          if(maxX <= 0 || minX >= L || maxY <= 0 || minY >= W) continue;
+          isFull = minX >= -0.5 && maxX <= L + 0.5 && minY >= -0.5 && maxY <= W + 0.5;
+          tiles.push([x, y, a, b, isFull]);
+          if(isFull) full++; else cut++;
+        }
+      }
+      return { tiles:tiles, full:full, cut:cut, rotate:true, cx:cx, cy:cy };
+    }
+    if((L/px + 2) * (W/py + 2) > 4000){ return { capped:true }; }
+    for(r = 0; r*py < W - 0.01; r++){
+      y = r*py; y1 = y + b;
+      var off = (pattern === "brick" && r % 2) ? px/2 : 0;
+      for(c = 0; -off + c*px < L - 0.01; c++){
+        x = -off + c*px; x1 = x + a;
+        isFull = x >= -0.5 && x1 <= L + 0.5 && y1 <= W + 0.5;
+        tiles.push([x, y, a, b, isFull]);
+        if(isFull) full++; else cut++;
+      }
+    }
+    return { tiles:tiles, full:full, cut:cut, rotate:false };
+  }
+
+  function drawRoom(r, ctx){
+    var draw = $("#drawing"), note = $("#drawNote"), legend = $("#legend");
+    var L = num(r.l) * ctx.rf, W = num(r.w) * ctx.rf;
+    if(!L || !W || !ctx.tw || !ctx.tl){
+      draw.innerHTML = '<p class="empty">Enter a length, width and tile size to see the layout.</p>';
+      note.textContent = ""; legend.hidden = true;
+      return;
+    }
+    var a = ctx.turn ? ctx.tw : ctx.tl, b = ctx.turn ? ctx.tl : ctx.tw;
+    var res = buildLayout(L, W, a, b, ctx.g, ctx.pattern);
+    var pad = Math.max(L, W) * 0.09, fs = Math.max(L, W) * 0.035;
+    var svg = '<svg viewBox="' + r1(-pad) + " " + r1(-pad) + " " + r1(L + 2*pad) + " " + r1(W + 2*pad) +
+      '" role="img" aria-label="Tile layout for ' + esc(r.name || "area") + '">' +
+      '<defs><clipPath id="rc"><rect width="' + r1(L) + '" height="' + r1(W) + '"/></clipPath></defs>' +
+      '<rect class="grout" width="' + r1(L) + '" height="' + r1(W) + '"/>';
+    if(!res.capped){
+      var inner = res.tiles.map(function(t){
+        return '<rect class="' + (t[4] ? "tf" : "tc") + '" x="' + r1(t[0]) + '" y="' + r1(t[1]) +
+          '" width="' + r1(t[2]) + '" height="' + r1(t[3]) + '"/>';
+      }).join("");
+      if(res.rotate) inner = '<g transform="rotate(45 ' + r1(res.cx) + " " + r1(res.cy) + ')">' + inner + "</g>";
+      svg += '<g clip-path="url(#rc)">' + inner + "</g>";
+    }
+    svg += '<rect class="outline" width="' + r1(L) + '" height="' + r1(W) + '"/>';
+    svg += '<text x="' + r1(L/2) + '" y="' + r1(W + pad*0.72) + '" text-anchor="middle" font-size="' + r1(fs) + '">' + esc(trimNum(num(r.l))) + " " + ctx.ru + "</text>";
+    svg += '<text transform="translate(' + r1(L + pad*0.72) + " " + r1(W/2) + ') rotate(90)" text-anchor="middle" font-size="' + r1(fs) + '">' + esc(trimNum(num(r.w))) + " " + ctx.ru + "</text>";
+    svg += "</svg>";
+    draw.innerHTML = svg;
+    if(res.capped){
+      legend.hidden = true;
+      note.textContent = "The tiles are too small to draw at this room size, but the totals are still correct.";
+    } else {
+      legend.hidden = false;
+      note.textContent = "In this area: " + fmt(res.full) + " full tiles and " + fmt(res.cut) + " cut tiles at the edges.";
+    }
+  }
+
+  /* ---------- main update ---------- */
+  function setCopyEnabled(on){ $("#copyBtn").disabled = !on; }
+
+  function update(){
+    var ru = $("#roomUnit").value, rf = F[ru];
+    var tu = $("#tileUnit").value, tf = F[tu];
+    var tw = num($("#tw").value) * tf, tl = num($("#tl").value) * tf;
+    var g = Math.max(0, parseFloat($("#gap").value) || 0);
+    var th = num($("#thick").value);
+    var waste = Math.max(0, parseFloat($("#waste").value) || 0);
+    var perBox = Math.floor(num($("#perBox").value));
+    var pattern = $("#pattern").value, turn = $("#turn").checked;
+
+    /* skirting inputs */
+    var skOn = $("#skOn").checked;
+    var skFromTile = $("#skTile").checked;
+    $("#skFields").hidden = !skOn;
+    $("#skLen").disabled = skFromTile;
+    $("#skPrice").disabled = skFromTile;
+    $("#skHint").textContent = skFromTile
+      ? "Strips are cut from extra floor tiles and added to the tiles to buy."
+      : "Ready-made skirting pieces are priced separately from the tiles.";
+    var skH = num($("#skH").value);
+    var doors = Math.max(0, Math.floor(parseFloat($("#skDoors").value) || 0));
+    var doorW = num($("#skDW").value);
+    var skLenIn = num($("#skLen").value);
+    var skPrice = parseFloat($("#skPrice").value) || 0;
+
+    syncChips();
+
+    var net = 0, perim = 0;
+    rooms.forEach(function(r){
+      var area = num(r.l) * num(r.w) * rf * rf;
+      net += r.ded ? -area : area;
+      if(!r.ded) perim += 2 * (num(r.l) + num(r.w)) * rf;
+    });
+    net = Math.max(0, net);
+    var m2 = net / 1e6, sqft = m2 * SQFT;
+
+    /* tabs and drawing */
+    var drawable = [];
+    rooms.forEach(function(r, i){ if(!r.ded) drawable.push(i); });
+    if(drawable.indexOf(active) < 0) active = drawable.length ? drawable[0] : 0;
+    var tabs = $("#tabs");
+    if(drawable.length > 1){
+      tabs.hidden = false;
+      tabs.innerHTML = drawable.map(function(i){
+        return '<button type="button" role="tab" class="tab" data-i="' + i + '" aria-selected="' + (i === active) + '">' +
+          esc(rooms[i].name || ("Area " + (i + 1))) + "</button>";
+      }).join("");
+    } else {
+      tabs.hidden = true; tabs.innerHTML = "";
+    }
+    var ctx = { rf:rf, ru:ru, tw:tw, tl:tl, g:g, turn:turn, pattern:pattern };
+    if(drawable.length){
+      drawRoom(rooms[active], ctx);
+    } else {
+      $("#drawing").innerHTML = '<p class="empty">Every area is set to deduct. Add an area to tile.</p>';
+      $("#drawNote").textContent = ""; $("#legend").hidden = true;
+    }
+
+    /* totals */
+    var sum = $("#summary");
+    if(!net || !tw || !tl){
+      sum.innerHTML = '<h2>Your total</h2><p class="empty">Enter an area and a tile size to see how many tiles you need.</p>';
+      lastSummary = ""; setCopyEnabled(false);
+      return;
+    }
+    var pitchArea = (tw + g) * (tl + g);
+    var tilesNet = net / pitchArea;
+    var tilesBase = Math.ceil(tilesNet - 1e-9);
+    var floorNeeded = Math.ceil(tilesNet * (1 + waste/100) - 1e-9);
+
+    /* skirting */
+    var sk = null;
+    var run = Math.max(0, perim - doors * doorW);
+    if(skOn && run > 0 && skH > 0){
+      var pieceLen = skFromTile ? Math.max(tw, tl) : skLenIn;
+      if(pieceLen > 0){
+        var pieces = Math.ceil(run / pieceLen * (1 + waste/100) - 1e-9);
+        if(skFromTile){
+          var strips = Math.floor(Math.min(tw, tl) / (skH + KERF));
+          sk = strips < 1
+            ? { tooTall:true, run:run }
+            : { run:run, pieces:pieces, pieceLen:pieceLen, strips:strips, tiles:Math.ceil(pieces / strips), fromTile:true };
+        } else {
+          sk = { run:run, pieces:pieces, pieceLen:pieceLen, tiles:0, fromTile:false };
+        }
+      }
+    }
+    var skTiles = sk && sk.tiles ? sk.tiles : 0;
+
+    var needed = floorNeeded + skTiles;
+    var boxes = perBox ? Math.ceil(needed / perBox) : 0;
+    var buy = perBox ? boxes * perBox : needed;
+    var spare = buy - tilesBase - skTiles;
+
+    /* cost */
+    var faceM2 = tw * tl / 1e6;
+    var price = parseFloat($("#price").value) || 0, basis = $("#basis").value;
+    var tileCost = null, costNote = "";
+    if(price > 0){
+      if(basis === "tile") tileCost = buy * price;
+      else if(basis === "box"){ if(perBox) tileCost = boxes * price; else costNote = "Enter tiles per box to price by box."; }
+      else if(basis === "sqft") tileCost = buy * faceM2 * SQFT * price;
+      else if(basis === "sqm") tileCost = buy * faceM2 * price;
+    }
+    var skCost = (sk && !sk.tooTall && !sk.fromTile && skPrice > 0) ? sk.pieces * skPrice : 0;
+    var totalCost = (tileCost !== null || skCost > 0) ? (tileCost || 0) + skCost : null;
+
+    var groutKg = th ? m2 * ((tl + tw) / (tl * tw)) * th * g * 1.6 * 1.1 : 0;
+    var bags = Math.ceil(m2 * 4.5 / 20 - 1e-9);
+
+    /* on-screen summary */
+    var wasteTxt = pct(waste) + "% wastage";
+    var heroN = perBox ? boxes : buy;
+    var heroU = perBox ? (boxes === 1 ? "box" : "boxes") : (buy === 1 ? "tile" : "tiles");
+    var skSplit = skTiles ? ", including " + fmt(skTiles) + " for skirting" : "";
+    var heroSub = perBox
+      ? fmt(buy) + " tiles in total. You need " + fmt(needed) + " with " + wasteTxt + skSplit + "."
+      : "Includes " + wasteTxt + " on " + fmt(tilesBase) + " floor tiles" + skSplit + ".";
+
+    var figs = "";
+    figs += "<div><dt>Area to tile</dt><dd>" + fmt(sqft, 1) + " sq ft (" + fmt(m2, 2) + " m²)</dd></div>";
+    figs += "<div><dt>Floor tiles to cover the area</dt><dd>" + fmt(tilesBase) + "</dd></div>";
+    figs += "<div><dt>Floor tiles with wastage</dt><dd>" + fmt(floorNeeded) + "</dd></div>";
+    if(skOn){
+      if(!sk){
+        figs += '<div class="warn"><dt>Skirting</dt><dd>Enter a height to include it</dd></div>';
+      } else if(sk.tooTall){
+        figs += '<div class="warn"><dt>Skirting</dt><dd>Taller than the tile, cut from another tile</dd></div>';
+      } else {
+        figs += "<div><dt>Skirting length</dt><dd>" + fmt(sk.run / F.ft, 1) + " ft (" + fmt(sk.run / 1000, 1) + " m)</dd></div>";
+        if(sk.fromTile){
+          figs += "<div><dt>Skirting strips</dt><dd>" + fmt(sk.pieces) + " (" + fmt(sk.strips) + " per tile)</dd></div>";
+          figs += "<div><dt>Tiles for skirting</dt><dd>" + fmt(sk.tiles) + "</dd></div>";
+        } else {
+          figs += "<div><dt>Skirting pieces</dt><dd>" + fmt(sk.pieces) + " × " + fmt(sk.pieceLen) + " mm</dd></div>";
+        }
+      }
+    }
+    if(perBox) figs += "<div><dt>Tiles to buy</dt><dd>" + fmt(buy) + " (" + fmt(boxes) + " × " + fmt(perBox) + ")</dd></div>";
+    figs += "<div><dt>Spare tiles after covering</dt><dd>" + fmt(spare) + "</dd></div>";
+    if(groutKg) figs += "<div><dt>Grout, approx.</dt><dd>" + fmt(groutKg, 1) + " kg</dd></div>";
+    figs += "<div><dt>Tile adhesive, approx.</dt><dd>" + fmt(bags) + (bags === 1 ? " bag" : " bags") + " of 20 kg</dd></div>";
+    if(totalCost !== null) figs += '<div class="total"><dt>Estimated cost</dt><dd>₹' + fmt(totalCost) + "</dd></div>";
+
+    sum.innerHTML =
+      "<h2>Your total</h2>" +
+      '<div class="hero-num"><span class="n">' + fmt(heroN) + '</span><span class="u">' + heroU + "</span></div>" +
+      '<div class="rule"></div>' +
+      '<p class="hero-sub">' + heroSub + "</p>" +
+      '<dl class="figs">' + figs + "</dl>" +
+      (costNote ? '<p class="fine">' + costNote + "</p>" : "") +
+      '<p class="fine">Grout and adhesive are rough estimates. Coverage differs by product, so check the pack.</p>';
+
+    /* plain-text summary for the clipboard */
+    var L = [];
+    L.push("TILE ESTIMATE");
+    L.push("");
+    L.push("Areas");
+    rooms.forEach(function(r, i){
+      if(!num(r.l) || !num(r.w)) return;
+      L.push("- " + (r.name || ("Area " + (i + 1))) + ": " + trimNum(num(r.l)) + " x " + trimNum(num(r.w)) + " " + ru + (r.ded ? " (deducted)" : ""));
+    });
+    L.push("Net area: " + fmt(sqft, 1) + " sq ft (" + fmt(m2, 2) + " m2)");
+    L.push("");
+    L.push("Tile: " + trimNum(num($("#tw").value)) + " x " + trimNum(num($("#tl").value)) + " " + tu +
+      ", " + trimNum(g) + " mm grout gap" + (th ? ", " + trimNum(th) + " mm thick" : "") +
+      ", " + PATTERN_NAMES[pattern] + ", " + wasteTxt);
+    L.push("Floor tiles needed (with wastage): " + fmt(floorNeeded));
+    if(sk && !sk.tooTall){
+      L.push("Skirting: " + trimNum(skH) + " mm high, " + fmt(sk.run / 1000, 1) + " m (" + fmt(sk.run / F.ft, 1) + " ft) run, " +
+        fmt(sk.pieces) + (sk.fromTile ? " strips cut from " + fmt(sk.tiles) + " tiles" : " pieces of " + fmt(sk.pieceLen) + " mm"));
+    } else if(sk && sk.tooTall){
+      L.push("Skirting: taller than the tile, needs a separate product");
+    }
+    L.push("");
+    if(perBox){
+      L.push("TO BUY: " + fmt(boxes) + (boxes === 1 ? " box" : " boxes") + " (" + fmt(buy) + " tiles, " + fmt(perBox) + " per box)");
+    } else {
+      L.push("TO BUY: " + fmt(buy) + " tiles");
+    }
+    L.push("Spare tiles after covering: " + fmt(spare));
+    if(groutKg) L.push("Grout (approx.): " + fmt(groutKg, 1) + " kg");
+    L.push("Tile adhesive (approx.): " + fmt(bags) + (bags === 1 ? " bag" : " bags") + " of 20 kg");
+    if(tileCost !== null) L.push("Tile cost: Rs " + fmt(tileCost));
+    if(skCost > 0) L.push("Skirting cost: Rs " + fmt(skCost));
+    if(totalCost !== null) L.push("Estimated cost: Rs " + fmt(totalCost));
+    L.push("");
+    L.push("Grout and adhesive are rough estimates. Check coverage on the pack.");
+    lastSummary = L.join("\n");
+    setCopyEnabled(true);
+  }
+
+  renderRooms();
+  update();
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>
